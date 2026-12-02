@@ -12,16 +12,16 @@
 }:
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "playit";
-  version = "2.0.2";
+  version = "2.1.0";
 
   src = fetchFromGitHub {
     owner = "playit-cloud";
     repo = "playit-agent";
-    rev = "v${finalAttrs.version}";
-    sha256 = "sha256-yAQvEJCIBXgwNg6x1MR5kEPpYgGoiO81RCI+q5fa3/c=";
+    tag = "v${finalAttrs.version}";
+    hash = "sha256-6MOeXcgpbu72e9Banx/uPAXame9Vv4UA5S19Nq0Zaj8=";
   };
 
-  cargoHash = "sha256-rK0pBsx9y+jXV2lZJpkwonsKBccl6OEuOeuK2P/fZuA=";
+  cargoHash = "sha256-OYRF9ManXidmV3qntz0I3zTHb3W2obwLSydZ5MlytEU=";
 
   cargoBuildFlags = [
     "--workspace"
@@ -53,6 +53,12 @@ rustPlatform.buildRustPackage (finalAttrs: {
   doCheck = true;
   doInstallCheck = true;
 
+  checkFlags = [
+    # Requires a routable outgoing IPv4 address
+    "--skip=network::udp::udp_clients::tests::each_flow_keeps_the_outgoing_address_that_was_current_when_it_opened"
+    "--skip=nethernet_with_signaling_"
+  ];
+
   nativeCheckInputs = [
     cacert
     versionCheckHook
@@ -61,9 +67,6 @@ rustPlatform.buildRustPackage (finalAttrs: {
   versionCheckProgramArg = "version";
 
   preCheck = ''
-    # agent_core's TLS tests build a rustls client and fail when the CA store is empty.
-    export SSL_CERT_FILE="${cacert}/etc/ssl/certs/ca-bundle.crt"
-
     # nixpkgs strips the binaries itself; the manifest's strip setting makes
     # the build and check phases disagree, which causes a rebuild during the check phase.
     export CARGO_PROFILE_RELEASE_STRIP=false
@@ -81,7 +84,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     mainProgram = "playit-cli";
     description = "Playit allows you to expose game servers running on your local machine to the internet";
     homepage = "https://github.com/playit-cloud/playit-agent";
-    changelog = "https://github.com/playit-cloud/playit-agent/releases/tag/v${finalAttrs.version}";
+    changelog = "https://github.com/playit-cloud/playit-agent/releases/tag/${finalAttrs.src.tag}";
     license = lib.licenses.bsd2;
     platforms = lib.platforms.linux;
     sourceProvenance = [ lib.sourceTypes.fromSource ];
