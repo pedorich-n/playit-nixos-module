@@ -5,6 +5,13 @@ This NixOS module provides two things:
 - packaged [playit-agent](https://github.com/playit-cloud/playit-agent) — the `playit-cli` command line interface, the `playitd` daemon and the `playit-gui` desktop graphical interface
 - a service definition to run `playitd` as systemd service
 
+> [!NOTE]
+> The module is now part of nixpkgs ([NixOS/nixpkgs#587981](https://github.com/NixOS/nixpkgs/pull/587981)). If the `playit-nixos-module` module is present, it has higher priority: it disables the nixpkgs copy via `disabledModules` and prints a warning, so existing configuration keeps working unchanged.
+>
+> To switch to the nixpkgs module, remove the `playit-nixos-module` flake input and its entry in `modules`.
+>
+> This flake will be maintained until the upstream module makes to the stable channel (likely 27.05)
+
 ## Usage
 
 Example `flake.nix`:
