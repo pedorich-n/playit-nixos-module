@@ -2,12 +2,16 @@
   config,
   pkgs,
   lib,
+  modulesPath,
   ...
 }:
 let
   cfg = config.services.playit;
+  hasUpstreamModule = builtins.pathExists (modulesPath + "/services/networking/playit.nix");
 in
 {
+  disabledModules = [ "services/networking/playit.nix" ];
+
   imports = [
     (lib.modules.mkRemovedOptionModule [ "services" "playit" "runOverride" ] ''
       Playit service now uses `start` instead of `run` command to run `playit-cli`.
@@ -69,85 +73,96 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
-    environment.systemPackages = [ cfg.package ];
+  config = lib.mkMerge [
+    (lib.mkIf cfg.enable {
+      environment.systemPackages = [ cfg.package ];
 
-    systemd.services.playit = {
-      description = "Playit.gg agent";
-      wantedBy = [ "multi-user.target" ];
-      wants = [ "network-online.target" ];
-      after = [ "network-online.target" ];
+      systemd.services.playit = {
+        description = "Playit.gg agent";
+        wantedBy = [ "multi-user.target" ];
+        wants = [ "network-online.target" ];
+        after = [ "network-online.target" ];
 
-      serviceConfig = {
-        ExecStart = lib.concatStringsSep " " [
-          (lib.getExe' cfg.package "playitd")
-          "--secret-path"
-          "\${CREDENTIALS_DIRECTORY}/secret"
-          "--log-path"
-          "\${LOGS_DIRECTORY}/playit.log"
-          "--cert-dir"
-          "\${STATE_DIRECTORY}/certs"
-        ];
-        Restart = "on-failure";
-        LogsDirectory = "playit";
-        RuntimeDirectory = "playit";
-        RuntimeDirectoryMode = "0755";
-        StateDirectory = "playit";
-        StateDirectoryMode = "0700";
+        serviceConfig = {
+          ExecStart = lib.concatStringsSep " " [
+            (lib.getExe' cfg.package "playitd")
+            "--secret-path"
+            "\${CREDENTIALS_DIRECTORY}/secret"
+            "--log-path"
+            "\${LOGS_DIRECTORY}/playit.log"
+            "--cert-dir"
+            "\${STATE_DIRECTORY}/certs"
+          ];
+          Restart = "on-failure";
+          LogsDirectory = "playit";
+          RuntimeDirectory = "playit";
+          RuntimeDirectoryMode = "0755";
+          StateDirectory = "playit";
+          StateDirectoryMode = "0700";
 
-        LoadCredential = [
-          "secret:${cfg.secretPath}"
-        ];
+          LoadCredential = [
+            "secret:${cfg.secretPath}"
+          ];
 
-        # Hardening
-        RestrictAddressFamilies = [
-          "AF_INET"
-          "AF_INET6"
-          "AF_UNIX"
-        ];
-        DeviceAllow = [ "" ];
-        LockPersonality = true;
-        PrivateDevices = true;
-        PrivateTmp = true;
-        PrivateUsers = true;
-        PrivateIPC = true;
-        DynamicUser = true;
-        ProtectKernelModules = true;
-        ProtectKernelTunables = true;
-        ProtectKernelLogs = true;
-        ProtectControlGroups = true;
-        ProtectSystem = "strict";
-        ProtectHome = true;
-        ProtectHostname = true;
-        ProtectProc = "invisible";
-        RestrictSUIDSGID = true;
-        RestrictNamespaces = true;
-        RestrictRealtime = true;
-        ProtectClock = true;
-        SystemCallArchitectures = "native";
-        SystemCallFilter = [
-          "@system-service"
-          "~@privileged"
-          "~@resources"
-        ];
-        NoNewPrivileges = true;
-        CapabilityBoundingSet = [ "" ];
+          # Hardening
+          RestrictAddressFamilies = [
+            "AF_INET"
+            "AF_INET6"
+            "AF_UNIX"
+          ];
+          DeviceAllow = [ "" ];
+          LockPersonality = true;
+          PrivateDevices = true;
+          PrivateTmp = true;
+          PrivateUsers = true;
+          PrivateIPC = true;
+          DynamicUser = true;
+          ProtectKernelModules = true;
+          ProtectKernelTunables = true;
+          ProtectKernelLogs = true;
+          ProtectControlGroups = true;
+          ProtectSystem = "strict";
+          ProtectHome = true;
+          ProtectHostname = true;
+          ProtectProc = "invisible";
+          RestrictSUIDSGID = true;
+          RestrictNamespaces = true;
+          RestrictRealtime = true;
+          ProtectClock = true;
+          SystemCallArchitectures = "native";
+          SystemCallFilter = [
+            "@system-service"
+            "~@privileged"
+            "~@resources"
+          ];
+          NoNewPrivileges = true;
+          CapabilityBoundingSet = [ "" ];
+        };
       };
-    };
 
-    services.logrotate.settings = lib.mkIf cfg.logrotate {
-      # Mirroring https://github.com/playit-cloud/playit-agent/blob/bddcbed5e31e697f3b5793dedc05e934faaf6207/linux/logrotate.conf
-      playit = {
-        enable = true;
-        files = "/var/log/playit/playit.log";
-        frequency = "daily";
-        rotate = 3;
-        missingok = true;
-        copytruncate = true;
-        compress = true;
-        notifempty = true;
+      services.logrotate.settings = lib.mkIf cfg.logrotate {
+        # Mirroring https://github.com/playit-cloud/playit-agent/blob/bddcbed5e31e697f3b5793dedc05e934faaf6207/linux/logrotate.conf
+        playit = {
+          enable = true;
+          files = "/var/log/playit/playit.log";
+          frequency = "daily";
+          rotate = 3;
+          missingok = true;
+          copytruncate = true;
+          compress = true;
+          notifempty = true;
+        };
       };
-    };
-  };
+    })
+    {
+      warnings = lib.optional hasUpstreamModule ''
+        The playit NixOS module is now part of nixpkgs (https://github.com/NixOS/nixpkgs/pull/587981).
+        This flake's module keeps priority and disables the nixpkgs one, so your configuration keeps working.
 
+        To migrate, remove the `playit-nixos-module` flake input together with its
+        entry in `modules`, and use `pkgs.playit` instead of the package or overlay
+        from this flake.
+      '';
+    }
+  ];
 }
