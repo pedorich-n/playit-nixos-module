@@ -18,7 +18,7 @@ jobs:
       matrix: ${{ steps.eval-matrix.outputs.matrix }}
     steps:
       - name: Setup job
-        uses: pedorich-n/github-workflows/.github/actions/setup-nix-job@b4823bebbaa5d8441b2272e4628e1544fc3bc710 # main
+        uses: pedorich-n/github-workflows/.github/actions/setup-nix-job@c1052eb166cba1aa922bd3e55aa88cdb3549ac0f # main
 
       - name: Evaluate matrix
         id: eval-matrix
@@ -35,7 +35,7 @@ jobs:
       matrix: ${{ fromJSON(needs.eval-matrix.outputs.matrix) }}
     steps:
       - name: Setup job
-        uses: pedorich-n/github-workflows/.github/actions/setup-nix-job@b4823bebbaa5d8441b2272e4628e1544fc3bc710 # main
+        uses: pedorich-n/github-workflows/.github/actions/setup-nix-job@c1052eb166cba1aa922bd3e55aa88cdb3549ac0f # main
 
       - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18
         with:
