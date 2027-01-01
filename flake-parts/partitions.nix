@@ -12,7 +12,7 @@
   partitions.dev = {
     extraInputsFlake = ../dev;
     extraInputs = {
-      inherit (config.partitions.dev.extraInputs.nix-dev-flake.inputs) treefmt-nix pre-commit-hooks;
+      inherit (config.partitions.dev.extraInputs.nix-dev-flake.inputs) treefmt-nix git-hooks;
       nixpkgs = lib.mkForce inputs.nixpkgs;
     };
     module =
